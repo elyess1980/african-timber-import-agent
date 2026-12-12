@@ -23,3 +23,75 @@
 - Defects found: trailing EOF contamination in generated files (cleaned)
 - User action (PowerShell, commands only): none
 - NEXT STEP: Step 3
+
+## STEP 3 COMPLETE
+- Delivered: governance/guardrails/safety.py, tests/conftest.py, tests/unit/test_guardrails.py
+- Verified (ran): pytest tests/unit/test_guardrails.py -> 4 passed
+- NOT verified: retrieval/tool/output integration with real data; logging_setup.py (Step 7)
+- Defects found: none
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 4
+
+## STEP 4 COMPLETE
+- Delivered: tools/registry.py, tools/ingestion_pipeline.py, tools/definitions/* (8 tools), scripts/check_rag.py, scripts/check_supervisor.py
+- Verified (ran): check_rag.py -> kept 1 doc; check_supervisor.py -> OK
+- NOT verified: real DB/Redis, embedding calls
+- Defects found: none
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 5
+
+## STEP 5 COMPLETE
+- Delivered: prompts/library/*, orchestration/router.py (route), tool_loop.py, supervisor.py, specialists/*, graph.py wired
+- Verified (ran): import orchestration.graph; build_graph() -> CompiledStateGraph
+- NOT verified: LLM calls (no API key at time)
+- Defects found: none
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 6
+
+## STEP 6 COMPLETE
+- Delivered: db/postgres.py, db/redis_cache.py, db/migrations/001_init.sql, orchestration/checkpointer.py, orchestration/memory.py, scripts/migrate.py, scripts/check_db.py, scripts/check_cache.py
+- Verified (ran): imports OK
+- NOT verified: actual Postgres/Redis connectivity
+- Defects found: none
+- User action (PowerShell, commands only): optional start Postgres/Redis
+- NEXT STEP: Step 7
+
+## STEP 7 COMPLETE
+- Delivered: api/main.py, api/middleware/*, api/routes/chat.py, api/routes/webhooks.py, orchestration/logging_setup.py, tests/unit/test_auth.py, tests/unit/test_webhook.py
+- Verified (ran): import api.main OK; TestClient /health OK; auth closed (503); 3 tests pass
+- NOT verified: real log PII scan; full /chat with LLM
+- Defects found: none
+- User action (PowerShell, commands only): set API_KEYS to test auth
+- NEXT STEP: Step 8
+
+## STEP 8 COMPLETE
+- Delivered: evals/datasets/golden_dataset.json (24 cases), evals/suites/llm_as_judge.py, evals/reports/last_run.json
+- Verified (ran): eval routing passed=24 failed=0 errored=0
+- NOT verified: answer quality judge (only routing tested)
+- Defects found: routing accuracy initially 23/24; fixed supervisor prompt -> 24/24
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 9
+
+## STEP 9 COMPLETE
+- Delivered: api/routes/webhooks.py (HMAC-SHA256 + Idempotency-Key), tests
+- Verified (ran): first 200, replay duplicate, bad sig 401
+- NOT verified: persistent idempotency across restarts (in-memory only)
+- Defects found: none
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 10
+
+## STEP 10 COMPLETE
+- Delivered: .dockerignore, Dockerfile, docker-compose.yml, docker-compose.override.example.yml
+- Verified (ran): docker compose build OK; up -d OK; curl /health -> {"status":"ok"}
+- NOT verified: hardened settings individually tested
+- Defects found: CMD uv run failed on read-only FS; fixed to .venv/bin/python
+- User action (PowerShell, commands only): none
+- NEXT STEP: Step 11
+
+## STEP 11 COMPLETE
+- Delivered: docs/architecture.md, README.md, docs/build_log.md updated
+- Verified (ran): files exist; check_all.py still passes
+- NOT verified: final prompt-to-file pass
+- Defects found: none
+- User action (PowerShell, commands only): none
+- NEXT STEP: done
