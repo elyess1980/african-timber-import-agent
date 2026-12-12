@@ -16,6 +16,9 @@ def tool_loop(call_llm: Callable[[list[dict]], Any], tools: dict, max_iters: int
         for tc in tool_calls:
             name = tc["name"] if isinstance(tc, dict) else tc.name
             args = tc["args"] if isinstance(tc, dict) else tc.args
+            ALLOWED = set(tools)
+            if name not in ALLOWED:
+                raise ValueError(f"tool not allowed: {name}")
             try:
                 result = tools[name](**args)
                 messages.append({"role": "tool", "name": name, "content": str(result)})
