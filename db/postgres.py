@@ -10,7 +10,8 @@ from psycopg.rows import dict_row
 
 
 def database_url() -> str:
-    return os.getenv("DATABASE_URL", "postgresql://app:app@localhost:5432/timber")
+    url = os.getenv("DATABASE_URL", "postgresql://app:app@localhost:5432/timber")
+    return url.replace("postgresql+psycopg://", "postgresql://")
 
 
 @contextmanager
