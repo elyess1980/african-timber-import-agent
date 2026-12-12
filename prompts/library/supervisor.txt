@@ -13,4 +13,3 @@ Examples:
 "Shipping time Douala to Antwerp" -> logistics
 "Find suppliers of Sapele in Cameroon" -> supplier_match
 "EUDR due diligence requirements" -> eudr_compliance
-EOF
