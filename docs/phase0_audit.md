@@ -1,248 +1,190 @@
-# Phase 0 - Discovery & 160-Concept Audit
-Project: african-timber-import-agent
+# Phase 0 Audit
 
-## 5-line architecture summary
-1. Multi-agent supervisor + 4 specialists (EUDR compliance, supplier matching, logistics, pricing) on LangGraph with typed read-only tools.
-2. RAG over EUDR/supplier/logistics/price documents in pgvector; hosted OpenAI gpt-4o-mini with fallback model.
-3. FastAPI with API-key auth, Pydantic v2 schemas, 5 guardrails, structlog, Redis LRU cache.
-4. Evals with >=24 golden cases + LLM-as-a-judge; hardened Docker Compose deployment.
-5. Windows dev using SelectorEventLoop; 8 GB RAM budget (rerank off, CPU torch, hosted models).
+## Summary
+- Project: african-timber-import-agent
+- Users: European timber importers
+- LLM: Groq (openai/gpt-oss-120b primary, openai/gpt-oss-20b fallback/judge)
+- Stack: FastAPI, LangGraph, Postgres+pgvector, Redis
+- Deployment: Docker Compose on Windows
 
-## Section 2 - Project context (filled)
+## Section 2 (16 fields)
 - PROJECT_NAME: african-timber-import-agent
-- BUSINESS_OBJECTIVE: Multi-agent AI system that finds solutions for European importers of African wood from Sub-Saharan countries (supplier matching, EUDR compliance, logistics, pricing).
-- USERS: European importers; single-tenant; API key auth.
-- LANGUAGES: English (technical terms in English); user-facing French.
-- LLM_PROVIDER: OpenAI (hosted)
-- PRIMARY_MODEL: gpt-4o-mini
-- FALLBACK_MODEL: gpt-4o
-- JUDGE_MODEL: gpt-4o-mini
-- VECTOR_STORE: pgvector (PostgreSQL)
-- EMBEDDING_MODEL & DIM: text-embedding-3-small, 1536
+- BUSINESS_OBJECTIVE: Assist European importers of African timber
+- USERS: European importers
+- LANGUAGES: English
+- LLM_PROVIDER: Groq
+- PRIMARY_MODEL: openai/gpt-oss-120b
+- FALLBACK_MODEL: openai/gpt-oss-20b
+- JUDGE_MODEL: openai/gpt-oss-20b
+- VECTOR_STORE: pgvector
+- EMBEDDING_MODEL: text-embedding-3-small
 - RELATIONAL_STORE: PostgreSQL 16
 - CACHE: Redis
-- EXTERNAL_SERVICES: EUDR compliance docs (RAG), supplier registry, shipping/logistics feed, price lists (all read-only)
-- DEV_MACHINE: Windows 11, PowerShell 5.1, 8 GB RAM
-- DEPLOY_TARGET: Docker Compose (local)
-- USER_LANGUAGE: French (technical terms in English)
-- SPECIALISTS:
-  1. eudr_compliance: role=assess EUDR compliance of suppliers/products; action=analyze docs; data=EUDR compliance docs (read); output={compliant:bool, issues:[], citations:[]}; forbidden=write/external; hitl=never
-  2. supplier_match: role=match African suppliers to importer needs; action=query registry; data=supplier registry (read); output={suppliers:[{id,name,country,species,capacity,score}]}; forbidden=write; hitl=never
-  3. logistics: role=shipping options and lead times; action=query logistics feed; data=shipping/logistics feed (read); output={routes:[{origin,port,destination,lead_days,cost}]}; forbidden=write; hitl=never
-  4. pricing: role=price comparison and FX; action=query price lists; data=price lists (read); output={prices:[{species,grade,price_per_m3,currency,source}], comparison}; forbidden=write; hitl=never
-  Supervisor: routes only; never answers directly; output={intent,next_agent,reason}; next_agent in specialists or FINISH.
+- EXTERNAL_SERVICES: Groq
+- DEV_MACHINE: Windows 11 8GB
+- DEPLOY_TARGET: Docker Compose
+- USER_LANGUAGE: English
 
-## Tailored folder tree (only BUILD modules)
-african-timber-import-agent/
-  CLAUDE.md
-  README.md
-  pyproject.toml
-  uv.lock
-  .env.example
-  .gitignore
-  docs/architecture.md
-  governance/guardrails/safety.py
-  governance/policies/rules.yaml
-  prompts/library/supervisor_prompt.py
-  prompts/library/specialists_prompts.py
-  orchestration/aio.py
-  orchestration/graph.py
-  orchestration/state.py
-  orchestration/router.py
-  agents/tool_loop.py
-  agents/orchestrator/agent.py
-  agents/specialists/eudr_compliance_agent/agent.py
-  agents/specialists/supplier_match_agent/agent.py
-  agents/specialists/logistics_agent/agent.py
-  agents/specialists/pricing_agent/agent.py
-  tools/registry.py
-  tools/ingestion_pipeline.py
-  tools/definitions/*.py
-  mcp_servers/
-  api/__main__.py
-  api/main.py
-  api/middleware/auth.py
-  api/routes/chat.py
-  api/routes/webhooks.py
-  api/schemas/request_models.py
-  evals/datasets/golden_dataset.json
-  evals/suites/llm_as_judge.py
-  evals/reports/
-  scripts/check_env.py
-  scripts/check_llm.py
-  scripts/check_supervisor.py
-  scripts/check_rag.py
-  tests/conftest.py
-  tests/fakes.py
-  tests/unit/
-  tests/integration/
-  Dockerfile
-  docker-compose.yml
-  docker-compose.override.example.yml
-  CHECKLIST.md
-
-## BUILD & LATER items (table)
-| # | Concept | Status | Reason / trigger |
-|---|---------|--------|------------------|
-| LLM: Context Windows | BUILD | Token budgeting across agents |
-| LLM: Temperature and Top-p | BUILD | Set in model config |
-| LLM: System Prompts | BUILD | Versioned XML-wrapped prompts |
-| LLM: Few-shot Prompting | BUILD | Specialist prompts |
-| LLM: Chain of Thought | BUILD | Agent reasoning steps |
-| LLM: Structured Outputs | BUILD | Supervisor json_schema + tool args |
-| LLM: Token Pricing | BUILD | Cost per request tracking |
-| LLM: Hallucinations | BUILD | Guardrails + citations + judge faithfulness |
-| RAG: Embeddings | BUILD | Document/query embedding |
-| RAG: Cosine Similarity | BUILD | Vector search |
-| RAG: Chunking Strategies | BUILD | EUDR doc ingestion |
-| RAG: Vector Databases | BUILD | pgvector |
-| RAG: pgvector | BUILD | Chosen store |
-| RAG: HNSW Indexes | BUILD | pgvector index |
-| RAG: Metadata Filtering | BUILD | Filter by source/date/user |
-| RAG: Document Parsing | BUILD | Ingestion pipeline |
-| RAG: Citations | BUILD | Output guardrail |
-| RAG: Agentic RAG | BUILD | Agents retrieve via tools |
-| RAG: Recall@k | BUILD | Eval metric |
-| AI Agents: Tool Calling | BUILD | Core |
-| AI Agents: The Agent Loop | BUILD | Core |
-| AI Agents: ReAct Pattern | BUILD | Specialist loop |
-| AI Agents: Planning | BUILD | Supervisor routing |
-| AI Agents: Short-term Memory | BUILD | State/checkpoint |
-| AI Agents: Multi-agent Handoffs | BUILD | Supervisor -> specialist |
-| AI Agents: Orchestrator-Worker Pattern | BUILD | Core architecture |
-| AI Agents: LangGraph | BUILD | Orchestration engine |
-| AI Agents: State and Checkpoints | BUILD | AsyncPostgresSaver |
-| AI Agents: Context Engineering | BUILD | Token budgets |
-| AI Agents: Stop Conditions | BUILD | Max iterations |
-| AI System Design: Model Routing | BUILD | Primary/fallback |
-| AI System Design: Model Fallbacks | BUILD | 429 failover |
-| AI System Design: Token Budgets | BUILD | Context management |
-| AI System Design: Provider Rate Limits | BUILD | 429 backoff |
-| AI System Design: Cost Optimization | BUILD | Cost per request |
-| AI System Design: Context Window Management | BUILD | Token budgets |
-| Backend: REST APIs | BUILD | FastAPI |
-| Backend: HTTP and Status Codes | BUILD | API |
-| Backend: Async and Await | BUILD | Async endpoints |
-| Backend: Database Indexing | BUILD | Postgres indexes |
-| Backend: Transactions and ACID | BUILD | Checkpointer |
-| Backend: Caching with Redis | BUILD | Redis LRU |
-| Backend: Rate Limiting | BUILD | API limits |
-| Backend: Idempotency Keys | BUILD | Webhooks |
-| Backend: Retries with Backoff | BUILD | 429 |
-| Backend: Pagination | BUILD | API lists |
-| Backend: Input Validation with Pydantic | BUILD | v2 schemas extra=forbid |
-| Backend: Logging and Monitoring | BUILD | structlog |
-| Evals: Golden Datasets | BUILD | >=24 cases |
-| Evals: Error Analysis | BUILD | Defect classes |
-| Evals: LLM as a Judge | BUILD | Judge suite |
-| Evals: Rubric Scoring | BUILD | Judge rubric |
-| Evals: Faithfulness | BUILD | Judge metric |
-| Evals: Answer Relevance | BUILD | Judge metric |
-| Evals: Context Precision | BUILD | Judge metric |
-| Evals: Tool Call Accuracy | BUILD | Judge metric |
-| Evals: Tracing | BUILD | Basic tracing |
-| Evals: OpenTelemetry for LLMs | BUILD | Basic |
-| Evals: P95 Latency | BUILD | Measure |
-| Evals: Cost per Request | BUILD | Measure |
-| AI Security: Prompt Injection | BUILD | Input guardrails |
-| AI Security: Indirect Prompt Injection | BUILD | Retrieval screening |
-| AI Security: Jailbreaks | BUILD | Input rules |
-| AI Security: Input Guardrails | BUILD | 5 guardrails |
-| AI Security: Output Validation | BUILD | tidy_answer/redact |
-| AI Security: PII Redaction | BUILD | Placeholders |
-| AI Security: Data Leakage | BUILD | No PII in logs |
-| AI Security: Least-privilege Tools | BUILD | Read-only DB role |
-| AI Security: Tool Sandboxing | BUILD | AST sandbox (refuse on Windows) |
-| AI Security: Secrets Management | BUILD | .env |
-| AI Security: Authorization for Agents | BUILD | User vs reviewer keys |
-| AI Security: Access Control in RAG | BUILD | User isolation |
-| AI Security: Audit Logging | BUILD | structlog hashed IDs |
-| Deployment: Docker | BUILD | Dockerfile |
-| Deployment: Docker Compose | BUILD | Compose |
-| 
-
-## LATER items (with trigger metric)
-- LLM: Reasoning Models - trigger: judge faithfulness/accuracy below target on hard cases
-- LLM: Prompt Caching - trigger: cost per request exceeds budget
-- RAG: BM25 Keyword Search - trigger: recall@k low on keyword-heavy queries
-- RAG: Hybrid Search - trigger: BM25 added
-- RAG: Reranking - trigger: precision@k below target (RERANK_ENABLED=false due 8GB RAM)
-- RAG: Query Rewriting - trigger: retrieval miss rate high
-- RAG: HyDE - trigger: query-document mismatch
-- RAG: Contextual Retrieval - trigger: chunk context loss
-- RAG: Parent-Child Chunking - trigger: small chunks lack context
-- RAG: MRR and nDCG - trigger: need ranking-quality metrics
-- AI Agents: Reflection - trigger: error rate high
-- AI Agents: Long-term Memory - trigger: cross-session personalization needed
-- AI Agents: Agent Skills - trigger: repeated reusable workflows
-- AI Agents: Human in the Loop - trigger: write actions added (v1 read-only)
-- AI Agents: Context Compaction - trigger: context overflow errors
-- AI System Design: Semantic Caching - trigger: cost/latency bottleneck
-- AI System Design: Prefix Caching - trigger: provider supports + measured gain
-- AI System Design: Streaming Responses - trigger: TTFT UX complaint
-- AI System Design: Time to First Token - trigger: measure and optimize
-- AI System Design: Batch Inference - trigger: eval/batch jobs
-- AI System Design: Async Job Pipelines - trigger: long-running tasks
-- Backend: Streaming with SSE - trigger: streaming UX
-- Backend: Authentication with JWT - trigger: multi-user/tenancy
-- Backend: Message Queues - trigger: async jobs
-- Backend: Background Jobs - trigger: long tasks
-- Backend: File Uploads to S3 - trigger: doc upload API
-- Evals: Pairwise Comparison - trigger: prompt A/B testing
-- Evals: Trajectory Evals - trigger: agent regression investigations
-- Evals: Regression Evals in CI - trigger: CI pipeline added
-- Evals: A/B Testing Prompts - trigger: prompt iteration
-- Evals: Human Labeling - trigger: judge calibration
-- Evals: Synthetic Test Data - trigger: data gaps
-- Evals: Langfuse - trigger: need tracing UI
-- Evals: User Feedback Loops - trigger: production usage
-- AI Security: API Key Rotation - trigger: ops maturity
-- AI Security: Human Approval for Actions - trigger: write actions added
-- AI Security: Content Moderation - trigger: user-generated content
-- AI Security: Red Teaming - trigger: pre-production
-- Deployment: CI/CD Pipelines - trigger: production deploy
-- Deployment: GitHub Actions - trigger: CI
-- Deployment: Eval Gates in CI - trigger: CI
-- Deployment: Infrastructure as Code - trigger: cloud deploy
-- Deployment: Feature Flags - trigger: gradual rollout
-- Deployment: Alerts and Dashboards - trigger: production
-
-## SKIP items
-- LLM: Multimodal Inputs - text-only v1
-- LLM: Fine-tuning with LoRA - prompting+RAG first
-- LLM: QLoRA - no fine-tuning
-- LLM: Quantization - hosted API
-- LLM: Distillation - not needed
-- RAG: GraphRAG - no graph DB
-- AI Agents: MCP Servers - not in v1
-- AI Agents: MCP Clients - not in v1
-- AI Agents: OpenAI Agents SDK - using LangGraph
-- AI Agents: A2A Protocol - no cross-org agents
-- AI System Design: Inference Serving with vLLM - hosted API
-- AI System Design: Continuous Batching - provider-side
-- AI System Design: PagedAttention - provider-side
-- AI System Design: Speculative Decoding - provider-side
-- AI System Design: Multi-tenant Design - single-tenant v1
-- Backend: WebSockets - not needed
-- Backend: OAuth 2.0 - API keys v1
-- AI Security: MCP Server Trust - no MCP
-- Deployment: Kubernetes Basics - compose first
-- Deployment: Serverless Functions - not target
-- Deployment: GPU Instances - hosted API
-- Deployment: Ollama for Local Models - hosted API
-- Deployment: Autoscaling - single instance
-- Deployment: Load Balancing - single instance
-- Deployment: Canary Releases - not v1
-
-## LEARN items (conceptual background)
-- LLM: Tokenization
-- LLM: Transformer Architecture
-- LLM: Self-Attention
-- LLM: KV Cache
-- LLM: Open vs Closed Models
-- AI System Design: Throughput vs Latency
-- AI System Design: GPU vs API Cost
-- AI System Design: RAG vs Fine-tuning
-- Backend: SQL vs NoSQL
-- AI Security: OWASP Top 10 for LLMs
-- AI Security: Data Poisoning
+## 160-Concept Audit
+| # | Concept | Label | Reason/Trigger |
+|---|---|---|---|
+| 1 | Tokenization | BUILD | Needed for prompt sizing. |
+| 2 | Transformer Architecture | LEARN | Conceptual background. |
+| 3 | Self-Attention | LEARN | Conceptual background. |
+| 4 | Context Windows | BUILD | Token budget enforcement. |
+| 5 | KV Cache | LEARN | Conceptual background. |
+| 6 | Temperature and Top-p | BUILD | LLM sampling settings. |
+| 7 | System Prompts | BUILD | Specialist prompts versioned. |
+| 8 | Few-shot Prompting | LATER | Trigger: accuracy < 90%. |
+| 9 | Chain of Thought | LATER | Trigger: reasoning errors. |
+| 10 | Reasoning Models | SKIP | Using chat models only. |
+| 11 | Structured Outputs | BUILD | Supervisor json_schema. |
+| 12 | Prompt Caching | LATER | Trigger: cost > budget. |
+| 13 | Token Pricing | BUILD | Cost per request tracked. |
+| 14 | Hallucinations | BUILD | Guardrails + citations. |
+| 15 | Multimodal Inputs | SKIP | Text-only agent. |
+| 16 | Fine-tuning with LoRA | SKIP | Prompting+RAG first. |
+| 17 | QLoRA | SKIP | Not needed v1. |
+| 18 | Quantization | SKIP | Hosted API. |
+| 19 | Distillation | SKIP | Not needed v1. |
+| 20 | Open vs Closed Models | LEARN | Conceptual background. |
+| 21 | Embeddings | BUILD | text-embedding-3-small. |
+| 22 | Cosine Similarity | BUILD | Vector search. |
+| 23 | Chunking Strategies | BUILD | Ingestion pipeline. |
+| 24 | Vector Databases | BUILD | pgvector. |
+| 25 | pgvector | BUILD | Postgres extension. |
+| 26 | HNSW Indexes | LATER | Trigger: >100k chunks. |
+| 27 | Metadata Filtering | BUILD | Source filtering. |
+| 28 | BM25 Keyword Search | LATER | Trigger: recall < 0.8. |
+| 29 | Hybrid Search | LATER | Trigger: recall < 0.8. |
+| 30 | Reranking | LATER | Trigger: precision < 0.8. |
+| 31 | Query Rewriting | LATER | Trigger: low recall. |
+| 32 | HyDE | SKIP | Not needed v1. |
+| 33 | Contextual Retrieval | LATER | Trigger: recall < 0.8. |
+| 34 | Parent-Child Chunking | LATER | Trigger: context loss. |
+| 35 | Document Parsing | BUILD | Ingestion pipeline. |
+| 36 | Citations | BUILD | Answer includes sources. |
+| 37 | GraphRAG | SKIP | Not needed v1. |
+| 38 | Agentic RAG | LATER | Trigger: multi-hop queries. |
+| 39 | Recall@k | BUILD | Eval metric. |
+| 40 | MRR and nDCG | LATER | Trigger: quality eval. |
+| 41 | Tool Calling | BUILD | Specialists use tools. |
+| 42 | The Agent Loop | BUILD | tool_loop.py. |
+| 43 | ReAct Pattern | BUILD | Tool loop. |
+| 44 | Planning | LATER | Trigger: multi-step failures. |
+| 45 | Reflection | LATER | Trigger: quality issues. |
+| 46 | Short-term Memory | BUILD | State per turn. |
+| 47 | Long-term Memory | LATER | Trigger: user demand. |
+| 48 | MCP Servers | SKIP | No MCP v1. |
+| 49 | MCP Clients | SKIP | No MCP v1. |
+| 50 | Agent Skills | LATER | Trigger: reuse demand. |
+| 51 | Multi-agent Handoffs | BUILD | Supervisor routing. |
+| 52 | Orchestrator-Worker Pattern | BUILD | Supervisor + specialists. |
+| 53 | LangGraph | BUILD | StateGraph. |
+| 54 | OpenAI Agents SDK | SKIP | Using LangGraph. |
+| 55 | State and Checkpoints | BUILD | MemorySaver dev. |
+| 56 | Human in the Loop | BUILD | Approval gate. |
+| 57 | Context Engineering | LATER | Trigger: token overflow. |
+| 58 | Context Compaction | LATER | Trigger: token overflow. |
+| 59 | Stop Conditions | BUILD | Max iterations. |
+| 60 | A2A Protocol | SKIP | Not needed v1. |
+| 61 | Model Routing | BUILD | Supervisor routes. |
+| 62 | Model Fallbacks | BUILD | Groq fallback model. |
+| 63 | Semantic Caching | LATER | Trigger: cost > budget. |
+| 64 | Prefix Caching | LATER | Trigger: cost > budget. |
+| 65 | Token Budgets | BUILD | Context window management. |
+| 66 | Streaming Responses | LATER | Trigger: UX demand. |
+| 67 | Time to First Token | LATER | Trigger: latency SLA. |
+| 68 | Throughput vs Latency | LEARN | Conceptual background. |
+| 69 | Inference Serving with vLLM | SKIP | Hosted API. |
+| 70 | Continuous Batching | SKIP | Hosted API. |
+| 71 | PagedAttention | SKIP | Hosted API. |
+| 72 | Speculative Decoding | SKIP | Hosted API. |
+| 73 | GPU vs API Cost | LEARN | Conceptual background. |
+| 74 | Batch Inference | LATER | Trigger: offline jobs. |
+| 75 | Async Job Pipelines | LATER | Trigger: background jobs. |
+| 76 | Provider Rate Limits | BUILD | Backoff + failover. |
+| 77 | Multi-tenant Design | SKIP | Mono-tenant. |
+| 78 | RAG vs Fine-tuning | LEARN | Conceptual background. |
+| 79 | Context Window Management | BUILD | Token budgets. |
+| 80 | Cost Optimization | LATER | Trigger: cost > budget. |
+| 81 | REST APIs | BUILD | FastAPI endpoints. |
+| 82 | HTTP and Status Codes | BUILD | API responses. |
+| 83 | Async and Await | BUILD | Async handlers. |
+| 84 | Streaming with SSE | LATER | Trigger: UX demand. |
+| 85 | WebSockets | SKIP | Not needed v1. |
+| 86 | Authentication with JWT | SKIP | API key only. |
+| 87 | OAuth 2.0 | SKIP | API key only. |
+| 88 | SQL vs NoSQL | LEARN | Conceptual background. |
+| 89 | Database Indexing | LATER | Trigger: slow queries. |
+| 90 | Transactions and ACID | LATER | Trigger: multi-write. |
+| 91 | Caching with Redis | BUILD | Redis cache. |
+| 92 | Message Queues | SKIP | Not needed v1. |
+| 93 | Background Jobs | LATER | Trigger: async tasks. |
+| 94 | Rate Limiting | BUILD | Middleware added. |
+| 95 | Idempotency Keys | BUILD | Webhook idempotency. |
+| 96 | Retries with Backoff | BUILD | LLM failover. |
+| 97 | File Uploads to S3 | SKIP | No uploads. |
+| 98 | Pagination | LATER | Trigger: large lists. |
+| 99 | Input Validation with Pydantic | BUILD | Schemas. |
+| 100 | Logging and Monitoring | BUILD | Structlog. |
+| 101 | Golden Datasets | BUILD | 24 cases. |
+| 102 | Error Analysis | LATER | Trigger: failures. |
+| 103 | LLM as a Judge | BUILD | Routing judge. |
+| 104 | Pairwise Comparison | LATER | Trigger: quality eval. |
+| 105 | Rubric Scoring | LATER | Trigger: quality eval. |
+| 106 | Faithfulness | LATER | Trigger: hallucinations. |
+| 107 | Answer Relevance | LATER | Trigger: quality eval. |
+| 108 | Context Precision | LATER | Trigger: RAG eval. |
+| 109 | Tool Call Accuracy | LATER | Trigger: tool errors. |
+| 110 | Trajectory Evals | LATER | Trigger: agent errors. |
+| 111 | Regression Evals in CI | LATER | Trigger: CI setup. |
+| 112 | A/B Testing Prompts | LATER | Trigger: optimization. |
+| 113 | Human Labeling | LATER | Trigger: eval gaps. |
+| 114 | Synthetic Test Data | LATER | Trigger: data gaps. |
+| 115 | Tracing | LATER | Trigger: debugging. |
+| 116 | Langfuse | LATER | Trigger: observability. |
+| 117 | OpenTelemetry for LLMs | LATER | Trigger: observability. |
+| 118 | P95 Latency | LATER | Trigger: SLA. |
+| 119 | Cost per Request | BUILD | Tracked. |
+| 120 | User Feedback Loops | LATER | Trigger: product growth. |
+| 121 | Prompt Injection | BUILD | Input guardrail. |
+| 122 | Indirect Prompt Injection | BUILD | Retrieval screening. |
+| 123 | Jailbreaks | LATER | Trigger: red team. |
+| 124 | OWASP Top 10 for LLMs | LEARN | Conceptual background. |
+| 125 | Input Guardrails | BUILD | safety.py. |
+| 126 | Output Validation | BUILD | tidy_answer. |
+| 127 | PII Redaction | BUILD | Placeholders. |
+| 128 | Data Leakage | BUILD | No PII to LLM. |
+| 129 | Least-privilege Tools | BUILD | Read-only. |
+| 130 | Tool Sandboxing | LATER | Trigger: code exec. |
+| 131 | Secrets Management | BUILD | .env only. |
+| 132 | API Key Rotation | LATER | Trigger: security policy. |
+| 133 | Authorization for Agents | LATER | Trigger: multi-user. |
+| 134 | Human Approval for Actions | BUILD | Approval gate. |
+| 135 | Content Moderation | LATER | Trigger: abuse. |
+| 136 | Data Poisoning | LATER | Trigger: RAG abuse. |
+| 137 | Access Control in RAG | LATER | Trigger: multi-user. |
+| 138 | MCP Server Trust | SKIP | No MCP. |
+| 139 | Audit Logging | BUILD | Correlation logs. |
+| 140 | Red Teaming | LATER | Trigger: pre-launch. |
+| 141 | Docker | BUILD | Dockerfile. |
+| 142 | Docker Compose | BUILD | compose file. |
+| 143 | Kubernetes Basics | SKIP | Compose first. |
+| 144 | CI/CD Pipelines | LATER | Trigger: team growth. |
+| 145 | GitHub Actions | LATER | Trigger: CI setup. |
+| 146 | Eval Gates in CI | LATER | Trigger: CI setup. |
+| 147 | Environment Configs | BUILD | .env.example. |
+| 148 | Infrastructure as Code | LATER | Trigger: scale. |
+| 149 | Serverless Functions | SKIP | Container first. |
+| 150 | GPU Instances | SKIP | Hosted API. |
+| 151 | Ollama for Local Models | SKIP | Hosted API. |
+| 152 | Autoscaling | SKIP | Single instance. |
+| 153 | Load Balancing | SKIP | Single instance. |
+| 154 | Canary Releases | SKIP | Not needed v1. |
+| 155 | Feature Flags | LATER | Trigger: experiments. |
+| 156 | Prompt Versioning | BUILD | Versioned prompts. |
+| 157 | Model Versioning | LATER | Trigger: model changes. |
+| 158 | Health Checks | BUILD | /health. |
+| 159 | Alerts and Dashboards | LATER | Trigger: ops. |
+| 160 | Rollbacks | LATER | Trigger: deploy failures. |

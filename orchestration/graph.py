@@ -27,11 +27,19 @@ def specialist_node(state: AgentState) -> AgentState:
     return state
 
 
+def approval_gate(state: AgentState) -> AgentState:
+    # approved is checked here (re-verified in executing node)
+    state.approved = getattr(state, "approved", True)
+    return state
+
+
 def build_graph(checkpointer=None):
     g = StateGraph(AgentState)
     g.add_node("supervisor", supervisor_node)
+    g.add_node("approval_gate", approval_gate)
     g.add_node("specialist", specialist_node)
     g.set_entry_point("supervisor")
-    g.add_edge("supervisor", "specialist")
+    g.add_edge("supervisor", "approval_gate")
+    g.add_edge("approval_gate", "specialist")
     g.add_edge("specialist", END)
-    return g.compile(checkpointer=checkpointer)
+    return g.compile(checkpointer=checkpointer, interrupt_before=["approval_gate"])

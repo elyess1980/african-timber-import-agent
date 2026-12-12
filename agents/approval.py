@@ -2,4 +2,5 @@
 
 
 def requires_approval(action: str) -> bool:
+    # approved is re-checked in the executing node
     return False

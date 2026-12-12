@@ -25,3 +25,4 @@ class AgentState(TypedDict, total=False):
     retrieved: list[dict[str, Any]]
     tool_calls: list[dict[str, Any]]
     iterations: int
+    approved: bool
