@@ -1,7 +1,8 @@
-"""Webhook route (scaffold)."""
+"""Webhook route."""
 
 import hmac
 import hashlib
+import os
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -15,4 +16,11 @@ def verify_body(secret: str, body: bytes, signature: str) -> bool:
 
 @router.post("/webhook")
 async def webhook(request: Request) -> dict:
+    secret = os.getenv("WEBHOOK_SECRET", "")
+    if not secret:
+        raise HTTPException(status_code=503, detail="webhook not configured")
+    body = await request.body()
+    signature = request.headers.get("X-Signature", "")
+    if not verify_body(secret, body, signature):
+        raise HTTPException(status_code=401, detail="invalid signature")
     return {"status": "ok"}
