@@ -1,5 +1,13 @@
 """FastAPI application."""
 
+import os
+from pathlib import Path
+try:
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
+except Exception:  # noqa: BLE001
+    pass
+
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 

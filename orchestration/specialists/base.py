@@ -21,6 +21,7 @@ def run_specialist(prompt_file: str, tools: dict, user_input: str, user_id: str)
     try:
         resp = client.chat.completions.create(
             model=primary_model(),
+            tool_choice="none",
             messages=[
                 {"role": "system", "content": load_prompt(prompt_file)},
                 {"role": "user", "content": user_input},

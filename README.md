@@ -25,4 +25,3 @@ Multi-agent assistant for European importers of African timber.
 - Windows: use `run_async()` for async entry points.
 - 8 GB RAM: set `.wslconfig` memory=3GB, swap=4GB, processors=2.
 - Secrets only in `.env` (gitignored).
-EOF

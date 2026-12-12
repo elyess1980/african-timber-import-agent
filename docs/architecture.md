@@ -24,4 +24,3 @@
 - Full `/chat` end-to-end with LLM answer.
 - Persistent idempotency across restarts.
 - LLM judge answer quality (only routing tested).
-EOF
