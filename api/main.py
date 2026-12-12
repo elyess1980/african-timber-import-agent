@@ -12,6 +12,7 @@ from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.responses import JSONResponse
 
 from api.middleware.correlation import CorrelationIdMiddleware
+from api.middleware.rate_limit import RateLimitMiddleware
 from api.middleware.auth import verify_api_key, get_user_keys
 from api.routes.chat import router as chat_router
 from api.routes.webhooks import router as webhook_router
@@ -19,6 +20,7 @@ from api.schemas.request_models import HealthResponse
 
 app = FastAPI(title="african-timber-import-agent")
 app.add_middleware(CorrelationIdMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.include_router(chat_router)
 app.include_router(webhook_router)
 
