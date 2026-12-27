@@ -122,7 +122,7 @@ Une instance publique est disponible sur Render :
 🔗 https://african-timber-agent.onrender.com
 
 Endpoints :
-• `GET /health` — santé de l'API : https://african-timber-agent.onrender.com/health
+• `GET /docs` — documentation interactive de l'API : https://african-timber-agent.onrender.com/docs
 • `POST /chat` — poser une question (nécessite une clé API)
 
 > Sur le tier gratuit Render, le service peut s'endormir après inactivité. Le premier chargement peut prendre 30 à 50 secondes.
