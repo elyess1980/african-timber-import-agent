@@ -4,6 +4,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.116-009688?logo=fastapi&logoColor=white)]()
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)]()
 [![Tests](https://img.shields.io/badge/tests-passing-brightgreen)]()
+[![CI](https://github.com/elyess1980/african-timber-import-agent/actions/workflows/test.yml/badge.svg?branch=master)](https://github.com/elyess1980/african-timber-import-agent/actions/workflows/test.yml)
 
 AI multi-agent assistant for European importers of African timber. It answers questions on EUDR compliance, suppliers, logistics and pricing.
 
@@ -58,6 +59,44 @@ Then open:
 
 • `http://127.0.0.1:8000/health`
 • `http://127.0.0.1:8000/docs`
+
+## Exemple d'utilisation
+
+### Requête
+
+```http
+POST /chat
+Content-Type: application/json
+X-API-Key: votre_cle_api
+
+{
+  "message": "Ce bois de teck du Cameroun est-il conforme EUDR ?",
+  "idempotency_key": "req-001"
+}
+```
+
+### Réponse
+
+```json
+{
+  "answer": "✅ Conforme EUDR — origine : Cameroun, région Centre, parcelle n°4521\n📅 Dernière vérification satellite : 2025-11-15\n⚠️ Risque : faible",
+  "citations": [
+    {
+      "source": "satellite_data_2025_11.csv",
+      "chunk": "parcelle_4521",
+      "score": 0.94
+    }
+  ],
+  "specialist": "eudr_compliance",
+  "verified": true,
+  "charged": 0.05,
+  "wallet_balance_after": 9.95
+}
+```
+
+## Captures d'écran
+
+> Ajoutez ici des captures d'écran de l'interface et des réponses du système.
 
 ## API
 
